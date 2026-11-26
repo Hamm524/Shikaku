@@ -4,10 +4,10 @@
 /* ---------- 科目とデータ ---------- */
 var ONLY = window.ONLY || "";
 var SUBJECTS = [
-  { id: "boki", name: "日商簿記2級", short: "簿記", title: "簿記2級ドリル", units: typeof BOKI !== "undefined" ? BOKI : null, def: "2026-12-18", order: typeof BOKI_ORDER !== "undefined" ? BOKI_ORDER : null, unk: true, kinds: [["net", "ネット試験"], ["paper", "統一試験(紙)"]] },
+  { id: "boki", name: "日商簿記2級", short: "簿記", title: "簿記2級ドリル", units: typeof BOKI !== "undefined" ? BOKI : null, def: "2026-12-18", order: typeof BOKI_ORDER !== "undefined" ? BOKI_ORDER : null, unk: true, gloss: typeof BOKI_GLOSS !== "undefined" ? BOKI_GLOSS : null, glossLong: true, kinds: [["net", "ネット試験"], ["paper", "統一試験(紙)"]] },
   { id: "itpass", name: "ITパスポート", short: "ITパス", title: "ITパスポートドリル", unk: true, units: typeof ITPASS !== "undefined" ? ITPASS : null, note: "問題は順に増やしています。", exam: { mins: 120, pass: { total: 0.6, part: 0.3 }, parts: [{ name: "ストラテジ系", ids: ["ip1"], n: 34 }, { name: "マネジメント系", ids: ["ip2"], n: 20 }, { name: "テクノロジ系", ids: ["ip3", "ip4"], n: 46 }] } },
-  { id: "html5", name: "HTML5プロフェッショナル レベル1", short: "HTML5 Lv1", title: "HTML5 レベル1ドリル", unk: true, goal: 70, gloss: typeof GLOSS_L1 !== "undefined" ? GLOSS_L1 : null, mocks: typeof HTML5_L1_MOCKS !== "undefined" ? HTML5_L1_MOCKS : null, units: typeof HTML5_L1 !== "undefined" ? HTML5_L1 : null, note: "公式の出題範囲(Ver2.5)に沿った問題です。記述問題は、書いたあとに模範解答と見比べて採点します。合格の目安は7割です(公式の合格点ではありません)。" },
-  { id: "html5lv2", name: "HTML5プロフェッショナル レベル2", short: "HTML5 Lv2", title: "HTML5 レベル2ドリル", unk: true, units: typeof HTML5 !== "undefined" ? HTML5 : null, note: "いまの問題はサンプルです。記述問題は、書いたあとに模範解答と見比べて採点します。" }
+  { id: "html5", name: "HTML5プロフェッショナル レベル1", short: "HTML5 Lv1", title: "HTML5 レベル1ドリル", unk: true, goal: 70, gloss: typeof GLOSS_L1 !== "undefined" ? GLOSS_L1 : null, mocks: typeof HTML5_L1_MOCKS !== "undefined" ? HTML5_L1_MOCKS : null, mockInfo: "本番と同じ約60問・試験時間80分", mockDesc: "公式の出題の比率に近づけて、60問ずつ選びました(3回で重なりません)。時間を計って、通しで解いてみましょう。合格の目安は7割です(公式の合格点ではありません)。", units: typeof HTML5_L1 !== "undefined" ? HTML5_L1 : null, note: "公式の出題範囲(Ver2.5)に沿った問題です。記述問題は、書いたあとに模範解答と見比べて採点します。合格の目安は7割です(公式の合格点ではありません)。" },
+  { id: "html5lv2", name: "HTML5プロフェッショナル レベル2", short: "HTML5 Lv2", title: "HTML5 レベル2ドリル", unk: true, gloss: typeof GLOSS_L2 !== "undefined" ? GLOSS_L2 : null, mocks: typeof HTML5_L2_MOCKS !== "undefined" ? HTML5_L2_MOCKS : null, mockInfo: "本番と同じ40〜45問・試験時間80分", mockDesc: "公式の出題の比率に近づけて、45問ずつ選びました(「Selectors・History・デバッグ」は問題が少ないため、3回で一部の問題が重なります)。時間を計って、通しで解いてみましょう。", units: typeof HTML5 !== "undefined" ? HTML5 : null, note: "公式の出題範囲(Ver2.5)の順に、問題を増やしています。コードを読む問題の答えは、実際に動かして確かめています。「要素と文書構造」「フォーム・CSS・JavaScript」はサンプルの問題です。記述問題は、書いたあとに模範解答と見比べて採点します。" }
 ].filter(function (s) { return s.units && (!ONLY || s.id === ONLY); });
 var ROOT = ONLY ? "../" : "";
 var UNITS = [];
@@ -16,7 +16,7 @@ SUBJECTS.forEach(function (s) { s.units.forEach(function (u) { u.subj = s.id; u.
 SUBJECTS.forEach(function (s) {
   if (!s.mocks) return;
   s.mockUnits = s.mocks.map(function (m) {
-    var ps = m.refs.map(function (r) { return s.units.filter(function (x) { return x.id === r[0]; })[0].ps[r[1]]; });
+    var ps = m.refs.map(function (r) { var su = s.units.filter(function (x) { return x.id === r[0]; })[0]; return typeof r[1] === "string" ? su.ps.filter(function (p) { return p.t === r[1]; })[0] : su.ps[r[1]]; });
     var u = { id: m.id, name: m.name, group: "模擬試験", mock: true, ut: true, subj: s.id, dm: m.dm, ps: ps };
     UNITS.push(u); return u;
   });
@@ -33,12 +33,13 @@ function orderOf(sid) {
   return us.filter(function (u) { return !u.mock; }).concat(us.filter(function (u) { return u.mock; })).map(function (u) { return u.id; });
 }
 var STEPS = [
-  { s: [11, 6], e: [11, 12], name: "3級範囲と仕訳", ids: ["t1", "t2", "t3"] },
+  { s: [11, 6], e: [11, 12], name: "3級範囲と仕訳", ids: ["t1", "t2", "t3", "w1"] },
   { s: [11, 13], e: [11, 19], name: "工業簿記(前半)", ids: ["k1", "k2"] },
-  { s: [11, 20], e: [11, 26], name: "商業の基礎と連結会計の入口、工業簿記(後半)", ids: ["s1", "s4", "k3"] },
-  { s: [11, 27], e: [12, 3], name: "商業の2級論点と、連結・工業の大問", ids: ["s2", "d5", "d2", "d3"] },
-  { s: [12, 4], e: [12, 10], name: "財務諸表と本試験形式の大問", ids: ["s3", "d1", "d4", "g"] }
+  { s: [11, 20], e: [11, 26], name: "商業の基礎と連結会計の入口、工業簿記(後半)", ids: ["s1", "s4", "k3", "w2"] },
+  { s: [11, 27], e: [12, 3], name: "商業の2級論点と、連結・工業の大問", ids: ["s2", "d5", "w4", "d2", "d3"] },
+  { s: [12, 4], e: [12, 10], name: "財務諸表と本試験形式の大問", ids: ["s3", "w3", "d1", "d4", "g"] }
 ];
+STEPS.forEach(function (St) { St.ids = St.ids.filter(function (id) { return unitById(id); }); });
 
 /* ---------- 保存(端末) ---------- */
 var KEY = "shikaku-v1";
@@ -169,7 +170,8 @@ function usOn(u) { return !!(u && u.ut && view.us && view.us.id === u.id); }
 function glossHTML(u, p) {
   var S = u && subjById(u.subj), g = S && S.gloss;
   if (!g) return "";
-  var text = [p.q].concat(p.c || [], [p.code || ""]).join(" "), plain = text.replace(/HTTPS/g, ""), out = [];
+  if (S.glossLong) return glossBox(glossLong(g, [p.q].concat(p.c || [], p.a || []).join(" "), 5));
+  var text = [p.t || "", p.q].concat(p.c || [], [p.code || "", p.cq || "", p.hq || ""]).join(" "), plain = text.replace(/HTTPS/g, ""), out = [];
   g.forEach(function (e) {
     if (out.length >= 4) return;
     var hit = e.k.some(function (k) { return (k === "HTTP" ? plain : text).indexOf(k) >= 0; });
@@ -177,6 +179,37 @@ function glossHTML(u, p) {
   });
   if (!out.length) return "";
   return '<div class="gloss"><b>用語の説明</b>' + out.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>";
+}
+/* 簿記の用語(glossLong: true の科目)。解答の仕訳に出てくる勘定科目も対象にする。長いキーワードから先に当てはめて、
+   当てはまった部分は消していくので、「売上原価」の問題に「売上」の説明は出ない。表示する順番は、用語の一覧の順 */
+function glossLong(g, text, max) {
+  var ks = [];
+  g.forEach(function (e, i) { e.k.forEach(function (k) { ks.push([k, i]); }); });
+  ks.sort(function (a, b) { return b[0].length - a[0].length; });
+  var hit = {};
+  ks.forEach(function (x) { if (text.indexOf(x[0]) >= 0) { hit[x[1]] = 1; text = text.split(x[0]).join("\u0000"); } });
+  return g.filter(function (e, i) { return hit[i]; }).slice(0, max);
+}
+function glossBox(out) {
+  if (!out.length) return "";
+  return '<div class="gloss"><b>用語の説明</b>' + out.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>";
+}
+/* 用語集(用語の一覧。上の入力欄で絞り込める) */
+function renderGlist() {
+  var S = subjById(view.subj), g = S.gloss || [];
+  var h = '<div class="topbar"><button class="link" data-act="home">← ホーム</button></div><div><h1>用語集</h1><p class="sub">' + g.length + '語あります。問題を解いたあとにも、その問題に出てきた用語の説明が出ます。</p></div>' +
+    '<input id="gq" class="gq" type="search" placeholder="用語を探す(例: 仕掛品、のれん)" aria-label="用語を探す" autocomplete="off">' +
+    '<p class="sub" id="gn"></p><div class="gloss glist">' + g.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>";
+  app.innerHTML = h; bar.hidden = true;
+  var q = document.getElementById("gq"), gn = document.getElementById("gn"), dls = app.querySelectorAll(".glist dl");
+  q.addEventListener("input", function () {
+    var v = q.value.trim().toLowerCase(), n = 0;
+    for (var i = 0; i < dls.length; i++) {
+      var e = g[i], ok = !v || (e.t + " " + e.k.join(" ") + " " + e.d).toLowerCase().indexOf(v) >= 0;
+      dls[i].hidden = !ok; if (ok) n++;
+    }
+    gn.textContent = v ? (n ? n + "語が見つかりました" : "見つかりませんでした。別の言葉で探してみてください。") : "";
+  });
 }
 function unkOn(u) { var S = u && subjById(u.subj); return !!(S && S.unk) && !(u.mock); }
 /* 合格の目安(goal: 正答率の%)。解いた問題のうち、○の割合を出す */
@@ -223,7 +256,7 @@ function go(name, extra) {
   for (var k in extra) view[k] = extra[k];
   view.name = name;
   if (name !== "quiz") usFreeze();
-  if (name === "quiz" && extra && extra.revealed === false) { view.picked = -1; view.mark = ""; resetTimer(); view.waiting = gateOn(view.unit); if (view.waiting) view.running = false; }
+  if (name === "quiz" && extra && extra.revealed === false) { view.picked = -1; view.sel = []; view.mark = ""; resetTimer(); view.waiting = gateOn(view.unit); if (view.waiting) view.running = false; }
   render(); window.scrollTo(0, 0);
 }
 function render() {
@@ -233,6 +266,7 @@ function render() {
   else if (view.name === "data") renderData();
   else if (view.name === "intro") renderIntro();
   else if (view.name === "free") renderFree();
+  else if (view.name === "glist") renderGlist();
   else if (view.name === "exam" && view.ex) renderExam();
   else if (view.name === "examres" && view.ex) renderExamRes();
   else renderDone();
@@ -263,9 +297,22 @@ function getPlan(sid) {
   if (p) return p;
   return { exam: subjById(sid).def || "", daily: 120, off: [], dates: {} };
 }
+function addDaysTo(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+var OTHER = { html5: ["html5lv2", "HTML5 Lv2"], html5lv2: ["html5", "HTML5 Lv1"] };
+function lv1Exam() { var q = store.plans.html5; return (q && q.exam) || ""; }
+function chained(sid, p) { return sid === "html5lv2" && p.chain !== false && !!lv1Exam(); }
+function planStart(sid, p) {
+  var t = today0();
+  if (chained(sid, p)) { var s = addDaysTo(pd(lv1Exam()), 1); if (s > t) return s; }
+  return t;
+}
+function setExam(sid, date) {
+  var q = store.plans[sid] || (sid === view.subj ? getPlan(sid) : { exam: "", daily: 120, off: [], dates: {} });
+  q.exam = date; store.plans[sid] = q; save(); render();
+}
 function daysLeft(p) { return p.exam ? Math.max(0, Math.round((pd(p.exam) - today0()) / 86400000)) : 0; }
 function studyDays(p) {
-  var t = today0(), days = [];
+  var t = planStart(view.subj, p), days = [];
   if (!p.exam) return days;
   var ex = pd(p.exam);
   for (var d = new Date(t); d < ex; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) { if (p.off.indexOf(d.getDay()) < 0) days.push(fd(d)); }
@@ -289,6 +336,36 @@ function planEntries(sid) {
   out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   return out;
 }
+function renderCal(sid, p, es) {
+  var S = subjById(sid), td = today0(), C = view.cal;
+  if (!C) { var b = p.exam ? pd(p.exam) : td; C = view.cal = { y: b.getFullYear(), m: b.getMonth(), sel: "" }; }
+  var nd = new Date(C.y, C.m + 1, 0).getDate(), lead = new Date(C.y, C.m, 1).getDay(), tdy = fd(td), st = fd(planStart(sid, p)), load = {}, oth = OTHER[sid], ox = oth && store.plans[oth[0]] && store.plans[oth[0]].exam || "", i;
+  es.forEach(function (e) { load[e.date] = (load[e.date] || 0) + e.mins; });
+  var h = '<div class="card cal"><div class="calnav"><button class="btn" data-act="calnav" data-d="-1" aria-label="前の月">‹</button><strong>' + C.y + "年" + (C.m + 1) + '月</strong><button class="btn" data-act="calnav" data-d="1" aria-label="次の月">›</button></div><div class="calgrid">';
+  for (i = 0; i < 7; i++) h += '<span class="calw' + (i === 0 ? " su" : i === 6 ? " sa" : "") + '">' + W[i] + "</span>";
+  for (i = 0; i < lead; i++) h += "<span></span>";
+  for (i = 1; i <= nd; i++) {
+    var d = new Date(C.y, C.m, i), ds = fd(d), cls = "calc", tag = "";
+    if (ds === tdy) cls += " today";
+    if (p.off.indexOf(d.getDay()) >= 0) cls += " off";
+    if (ds < st || (p.exam && ds > p.exam)) cls += " out";
+    if (ds === C.sel) cls += " sel";
+    if (p.exam && ds === p.exam) { cls += " exam"; tag = "試験"; }
+    else if (ox && ds === ox) { cls += " ex2"; tag = oth[1].replace("HTML5 ", "") + "試験"; }
+    h += '<button class="' + cls + '" data-act="calsel" data-date="' + ds + '"><b>' + i + "</b>" + (tag ? "<em>" + esc(tag) + "</em>" : load[ds] ? "<small>" + Math.round(load[ds]) + "分</small>" : "") + "</button>";
+  }
+  h += "</div>";
+  if (C.sel) {
+    var ents = es.filter(function (e) { return e.date === C.sel; });
+    h += '<div class="calsel"><strong>' + jd(C.sel) + "</strong>";
+    if (ents.length) ents.forEach(function (e) { h += '<span class="sub">' + esc(e.u.name) + "(約" + Math.round(e.mins) + "分)</span>"; });
+    else h += '<span class="sub">この日の予定はありません。</span>';
+    h += '<button class="btn primary" data-act="calexam" data-sid="' + sid + '">この日を ' + esc(S.short) + " の受験日にする</button>";
+    if (oth) h += '<button class="btn" data-act="calexam" data-sid="' + oth[0] + '">この日を ' + esc(oth[1]) + " の受験日にする</button>";
+    h += "</div>";
+  } else h += '<p class="sub">日付を押すと、その日の予定が見られて、受験日にも設定できます。</p>';
+  return h + "</div>";
+}
 function renderPlan() {
   var sid = view.subj, S = subjById(sid), p = getPlan(sid), days = studyDays(p), n = days.length, need = 0, i;
   S.units.forEach(function (u) { if (counts(u).rest > 0) need += remMins(u) * 2; });
@@ -307,7 +384,15 @@ function renderPlan() {
   for (i = 30; i <= 420; i += 30) h += '<option value="' + i + '"' + (i === p.daily ? " selected" : "") + ">" + (i < 60 ? "30分" : Math.floor(i / 60) + "時間" + (i % 60 ? "30分" : "")) + "</option>";
   h += '</select></label><div class="fld"><span>休む曜日</span><div class="offs">';
   for (i = 0; i < 7; i++) h += '<label class="chk"><input type="checkbox" data-pf="off" data-d="' + i + '"' + (p.off.indexOf(i) >= 0 ? " checked" : "") + ">" + W[i] + "</label>";
-  h += '</div></div><button class="btn primary" data-act="autoplan">この条件で予定を組む</button></div>';
+  h += "</div></div>";
+  if (sid === "html5lv2") {
+    if (lv1Exam()) h += '<label class="chk"><input type="checkbox" data-pf="chain"' + (p.chain !== false ? " checked" : "") + ">レベル1の受験日(" + jd(lv1Exam()) + ")の翌日から、レベル2を始める</label>";
+    else h += '<p class="sub">レベル1を先に受ける場合は、下のカレンダーで、レベル1の受験日を選んでください。レベル2は、その翌日から始める計画になります。</p>';
+  } else if (sid === "html5" && store.plans.html5lv2 && store.plans.html5lv2.exam) h += '<p class="sub">レベル2の受験日は ' + jd(store.plans.html5lv2.exam) + " です(レベル2の計画は、このレベル1の受験日の翌日から始まります)。</p>";
+  h += '<button class="btn primary" data-act="autoplan">この条件で予定を組む</button></div>';
+  h += renderCal(sid, p, planEntries(sid));
+  if (chained(sid, p) && p.exam && planStart(sid, p) >= pd(p.exam)) h += '<div class="warnbox"><b>レベル1の受験日が、レベル2の受験日と同じか、あとになっています</b><span>日付を見直してください。</span></div>';
+  else if (chained(sid, p) && planStart(sid, p) > today0()) h += '<p class="sub">レベル2の勉強は ' + jd(fd(planStart(sid, p))) + " から始める計画です(それまでは、レベル1に集中します)。</p>";
   if (!p.exam) h += '<p class="sub">受験日を入れてください。まだ決まっていなければ、目標の日でも構いません。</p>';
   else {
     var ok = avail >= need;
@@ -349,6 +434,7 @@ function onChange(e) {
   var sid = view.subj, p = getPlan(sid); store.plans[sid] = p;
   if (f === "exam") p.exam = t.value || "";
   else if (f === "kind") p.kind = t.value;
+  else if (f === "chain") p.chain = t.checked;
   else if (f === "daily") p.daily = +t.value;
   else if (f === "off") { var d = +t.getAttribute("data-d"), k = p.off.indexOf(d); if (t.checked && k < 0) p.off.push(d); if (!t.checked && k >= 0) p.off.splice(k, 1); }
   else if (f === "date") { var id = t.getAttribute("data-id"); if (t.value) p.dates[id] = t.value; else delete p.dates[id]; }
@@ -446,6 +532,10 @@ function renderHome() {
     h += "</div>";
   }
   h += "</section>";
+  S.units.filter(function (u) { return u.multi; }).forEach(function (u) {
+    var c = counts(u);
+    h += '<button class="freecta" data-act="open" data-id="' + u.id + '"><span><b>複数選択の問題</b><small>「2つ選びなさい」の形式の練習。' + c.n + "問・" + (c.rest === c.n ? "未挑戦" : "残り " + c.rest + "問") + "</small></span><i>›</i></button>";
+  });
   // 練習 / 模擬試験 の切り替え
   var mocks = S.units.filter(function (u) { return u.mock; }).concat(S.mockUnits || []), hasMock = mocks.length > 0 || !!S.exam;
   var mm = lget("shk_mode"), mode = mm === "mock" && hasMock ? "mock" : mm === "free" ? "free" : "units";
@@ -456,7 +546,7 @@ function renderHome() {
   if (mode === "mock" && S.exam) {
     h += examHomeHTML(S);
   } else if (mode === "mock") {
-    h += '<section class="msec"><div class="sechead"><h2>模擬試験</h2><span class="sub">' + (S.mockUnits ? "本番と同じ約60問・試験時間80分" : "90分の目安・5大問・100点(70点で合格)") + '</span></div><p class="sub">' + (S.mockUnits ? "公式の出題の比率に近づけて、60問ずつ選びました(3回で重なりません)。時間を計って、通しで解いてみましょう。合格の目安は7割です(公式の合格点ではありません)。" : "仕上げの時期に使います。通しで解いて、点が低かった大問を見直してください。") + '</p><div class="mgrid">';
+    h += '<section class="msec"><div class="sechead"><h2>模擬試験</h2><span class="sub">' + (S.mockUnits ? S.mockInfo : "90分の目安・5大問・100点(70点で合格)") + '</span></div><p class="sub">' + (S.mockUnits ? S.mockDesc : "仕上げの時期に使います。通しで解いて、点が低かった大問を見直してください。") + '</p><div class="mgrid">';
     mocks.forEach(function (u, k) {
       var c = counts(u), d = has && p.dates[u.id] && c.rest > 0 ? jd(p.dates[u.id]) : "";
       h += '<button class="mock" data-act="open" data-id="' + u.id + '"><span class="mn">第' + (k + 1) + '回</span><span class="mm">' + (u.ut ? Math.round(unitMins(u)) : 90) + '分</span><span class="ms">' + (c.rest === c.n ? "未挑戦" : c.rest === 0 ? (u.ps[0].pt ? mockScore(u).got + " / " + mockScore(u).max + "点" : "○ " + c.ok + " / " + c.n) : "途中 " + (c.n - c.rest) + " / " + c.n) + "</span>" + (d ? '<span class="mm">予定 ' + d + "</span>" : "") + "</button>";
@@ -497,7 +587,7 @@ function renderHome() {
     h += "</section>";
   }
   // 下の小さなリンク
-  h += '<footer class="hfoot"><button class="link" data-act="data">データの保存・合言葉・設定</button>';
+  h += '<footer class="hfoot">' + (S.gloss && S.glossLong ? '<button class="link" data-act="glist">用語集(' + S.gloss.length + '語)</button>' : "") + '<button class="link" data-act="data">データの保存・合言葉・設定</button>';
   h += "</footer>";
   app.innerHTML = h; bar.hidden = true;
 }
@@ -636,21 +726,28 @@ function renderQuiz() {
   var timer = utimer ? utimer : view.revealed
     ? '<p class="took' + (view.elapsed > target * 60000 ? " over" : "") + '">所要時間 <b>' + fmt(view.elapsed) + "</b>(目安 " + fmtMin(target) + ")</p>"
     : '<div class="timerrow"><span class="tm" id="tm" role="timer">' + fmt(curElapsed()) + '</span><span class="target">目安 ' + fmtMin(target) + (took ? "(前回 " + fmt(took * 1000) + ")" : "") + '</span><button class="link" data-act="tpause" id="tpause">' + (view.running ? "一時停止" : "再開") + "</button></div>";
-  h += '<article class="card">' + (u.lv ? '<em class="lv lv-' + u.lvc + '">' + esc(u.lv) + "</em>" : "") + '<span class="tag">問' + (idx + 1) + (u.mock && u.ut ? "" : " " + esc(p.t)) + "</span>" + (p.vx ? '<em class="lv lv-vx">数字を変えた問題</em>' : "") + timer + (p.lvx ? '<div class="lvnote lv-e"><b>範囲外かも</b> ' + esc(p.lvx) + "</div>" : "") + '<p class="qtext">' + esc(p.q) + "</p>";
+  h += '<article class="card">' + (u.lv ? '<em class="lv lv-' + u.lvc + '">' + esc(u.lv) + "</em>" : "") + '<span class="tag">問' + (idx + 1) + (u.mock && u.ut ? "" : " " + esc(p.t)) + "</span>" + (p.vx ? '<em class="lv lv-vx">数字を変えた問題</em>' : "") + (isMulti(p) ? '<em class="lv lv-vx">複数選択</em>' : "") + timer + (p.lvx ? '<div class="lvnote lv-e"><b>範囲外かも</b> ' + esc(p.lvx) + "</div>" : "") + '<p class="qtext">' + esc(p.q) + "</p>" + (p.hq ? '<p class="sub codelab">HTML</p><pre class="codeans codeq">' + esc(p.hq) + "</pre>" : "") + (p.cq ? (p.hq ? '<p class="sub codelab">JavaScript</p>' : "") + '<pre class="codeans codeq">' + esc(p.cq) + "</pre>" : "");
   if (isChoice) {
+    var multi = isMulti(p), sel = view.sel || [];
+    if (multi) h += '<p class="sub msel">' + p.ks.length + "つ選びなさい(全部合っていれば正解)</p>";
     h += '<div class="choices" role="group" aria-label="選択肢">';
     p.c.forEach(function (c, n) {
       var cls = "choice";
-      if (view.revealed) cls += n === p.k ? " right" : n === view.picked ? " wrong" : "";
-      h += '<button class="' + cls + '" data-act="pick" data-n="' + n + '"' + (view.revealed ? " disabled" : "") + '><span class="cn">' + (n + 1) + "</span><span>" + esc(c) + "</span></button>";
+      if (multi) {
+        if (view.revealed) cls += p.ks.indexOf(n) >= 0 ? " right" : sel.indexOf(n) >= 0 ? " wrong" : "";
+        else if (sel.indexOf(n) >= 0) cls += " sel";
+      } else if (view.revealed) cls += n === p.k ? " right" : n === view.picked ? " wrong" : "";
+      h += '<button class="' + cls + '" data-act="' + (multi ? "mpick" : "pick") + '" data-n="' + n + '"' + (multi && !view.revealed ? ' aria-pressed="' + (sel.indexOf(n) >= 0) + '"' : "") + (view.revealed ? " disabled" : "") + '><span class="cn">' + (n + 1) + "</span><span>" + esc(c) + "</span></button>";
     });
     h += "</div>";
+    if (multi && !view.revealed) h += '<button class="btn primary" data-act="mcheck"' + (sel.length ? "" : " disabled") + ">答え合わせ(" + sel.length + "/" + p.ks.length + "つ選択中)</button>";
     if (view.revealed) {
-      if (view.mark === "unk") h += '<p class="verdict bad">わからない → 復習に入れました。正解は ' + (p.k + 1) + " 番です。解説を読んで、覚えましょう。</p>";
+      var good = multi ? multiOk(p, sel) : view.picked === p.k, ans = multi ? p.ks.map(function (x) { return x + 1; }).join("・") + " 番" : (p.k + 1) + " 番";
+      if (view.mark === "unk") h += '<p class="verdict bad">わからない → 復習に入れました。正解は ' + ans + "です。解説を読んで、覚えましょう。</p>";
       else if (view.mark === "guess") h += '<p class="verdict bad">当てずっぽう → 復習に入れました。解説を読んで、覚えましょう。</p>';
       else {
-        h += '<p class="verdict ' + (view.picked === p.k ? "good" : "bad") + '">' + (view.picked === p.k ? "○ 正解です" : "× 不正解です。正解は " + (p.k + 1) + " 番") + "</p>";
-        if (view.picked === p.k && unkOn(u)) h += '<button class="btn" data-act="guess">当てずっぽうだった(復習に入れる)</button>';
+        h += '<p class="verdict ' + (good ? "good" : "bad") + '">' + (good ? "○ 正解です" : "× 不正解です。正解は " + ans) + "</p>";
+        if (good && unkOn(u)) h += '<button class="btn" data-act="guess">当てずっぽうだった(復習に入れる)</button>';
       }
     }
   } else {
@@ -701,6 +798,22 @@ function renderDone() {
     '<p class="sub">' + (ng ? "× の問題が" + ng + "問あります。解説を読んでから、もう一度解いてみましょう。" : "すべて○です。次の単元に進みましょう。") + "</p>" +
     '<div class="row">' + (ng ? '<button class="btn primary" data-act="retry">× だけ解き直す</button>' : "") + '<button class="btn" data-act="restart">最初から解く</button><button class="btn" data-act="home">一覧へ</button></div></div>';
   app.innerHTML = h; bar.hidden = true;
+}
+function isMulti(p) { return !!(p && p.ks && p.ks.length); }
+function multiOk(p, sel) { return sel.length === p.ks.length && p.ks.every(function (x) { return sel.indexOf(x) >= 0; }); }
+function doMPick(n) {
+  if (view.revealed) return;
+  var sel = view.sel || (view.sel = []), i = sel.indexOf(n);
+  if (i >= 0) sel.splice(i, 1); else sel.push(n);
+  render();
+}
+function doMCheck() {
+  if (view.revealed) return;
+  var u = view.unit, idx = view.list[view.pos], p = u.ps[idx];
+  if (!isMulti(p) || !(view.sel || []).length) return;
+  view.elapsed = curElapsed(); view.running = false; view.revealed = true;
+  recordResult(rkey(u, idx), multiOk(p, view.sel)); store.time[rkey(u, idx)] = Math.round(view.elapsed / 1000); save();
+  render();
 }
 function doPick(n) {
   if (view.revealed) return;
@@ -918,6 +1031,9 @@ function handle(e) {
   else if (act === "plan") go("plan", {});
   else if (act === "subj") { view.subj = t.getAttribute("data-id"); lset("shk_subj", view.subj); render(); }
   else if (act === "psubj") { view.subj = t.getAttribute("data-id"); lset("shk_subj", view.subj); render(); }
+  else if (act === "calnav") { var C0 = view.cal, y0 = window.scrollY; C0.m += +t.getAttribute("data-d"); if (C0.m < 0) { C0.m = 11; C0.y--; } if (C0.m > 11) { C0.m = 0; C0.y++; } render(); window.scrollTo(0, y0); }
+  else if (act === "calsel") { var y1 = window.scrollY; view.cal.sel = t.getAttribute("data-date"); render(); window.scrollTo(0, y1); }
+  else if (act === "calexam") { var y2 = window.scrollY; setExam(t.getAttribute("data-sid"), view.cal.sel); window.scrollTo(0, y2); }
   else if (act === "autoplan") { var pp = getPlan(view.subj); pp.dates = autoPlan(view.subj, pp); store.plans[view.subj] = pp; save(); render(); }
   else if (act === "jump") go("quiz", { pos: +t.getAttribute("data-n"), revealed: false });
   else if (act === "tpause") {
@@ -929,12 +1045,15 @@ function handle(e) {
   else if (act === "unk") doUnknown();
   else if (act === "guess") doGuess();
   else if (act === "pick") doPick(+t.getAttribute("data-n"));
+  else if (act === "mpick") doMPick(+t.getAttribute("data-n"));
+  else if (act === "mcheck") doMCheck();
   else if (act === "grade") doGrade(+t.getAttribute("data-v"));
   else if (act === "prev") move(-1);
   else if (act === "next") move(1);
   else if (act === "begin") go("quiz", { revealed: false });
   else if (act === "gist") go("intro", {});
   else if (act === "free") go("free", {});
+  else if (act === "glist") go("glist", {});
   else if (act === "due-all") {
     var di = []; dueSummary(view.subj).list.forEach(function (x) { dueIndices(x.u).forEach(function (i) { di.push({ u: x.u, i: i }); }); });
     if (di.length) startMix(di, "今日の復習", true, view.subj);
@@ -998,7 +1117,8 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") go("home", {});
   else if (e.key === "ArrowLeft") move(-1);
   else if (e.key === "ArrowRight") move(1);
-  else if (p.c && !view.revealed && /^[1-4]$/.test(e.key) && +e.key <= p.c.length) doPick(+e.key - 1);
+  else if (p.c && !view.revealed && /^[1-9]$/.test(e.key) && +e.key <= p.c.length) { if (isMulti(p)) doMPick(+e.key - 1); else if (+e.key <= 4) doPick(+e.key - 1); }
+  else if (isMulti(p) && !view.revealed && e.key === "Enter") doMCheck();
   else if (!view.revealed && e.key === "0" && unkOn(view.unit) && !p.pt) doUnknown();
   else if (p.c && view.revealed && e.key === "Enter") move(1);
   else if (!p.c && !view.revealed && e.key === "Enter") { e.preventDefault(); doReveal(); }
