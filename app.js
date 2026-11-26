@@ -297,13 +297,13 @@ function getPlan(sid) {
   if (p) return p;
   return { exam: subjById(sid).def || "", daily: 120, off: [], dates: {} };
 }
-function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function addDaysTo(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
 var OTHER = { html5: ["html5lv2", "HTML5 Lv2"], html5lv2: ["html5", "HTML5 Lv1"] };
 function lv1Exam() { var q = store.plans.html5; return (q && q.exam) || ""; }
 function chained(sid, p) { return sid === "html5lv2" && p.chain !== false && !!lv1Exam(); }
 function planStart(sid, p) {
   var t = today0();
-  if (chained(sid, p)) { var s = addDays(pd(lv1Exam()), 1); if (s > t) return s; }
+  if (chained(sid, p)) { var s = addDaysTo(pd(lv1Exam()), 1); if (s > t) return s; }
   return t;
 }
 function setExam(sid, date) {
