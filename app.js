@@ -155,6 +155,16 @@ if (!SUBJECTS.some(function (s) { return s.id === view.subj; })) view.subj = SUB
 var app = document.getElementById("app");
 var bar = document.getElementById("bar");
 var barin = document.getElementById("barin");
+/* 答えたあと、結果の行(○ 正解です など)と、そのすぐ下の「次の問題へ」ボタンが画面に入るように、必要なぶんだけスクロールする */
+function showNext() {
+  var t = document.querySelector(".nextin") || (bar.hidden ? null : bar); if (!t) return;
+  var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var need = t.getBoundingClientRect().bottom + 24 - vh; if (need <= 0) return;
+  var v = document.querySelector(".verdict");
+  var cap = v ? v.getBoundingClientRect().top - 12 : need;
+  var d = Math.min(need, Math.max(0, cap));
+  if (d > 0) window.scrollTo({ top: window.scrollY + d, behavior: "smooth" });
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function rkey(u, i) { return u.src ? rkey(u.src[i].u, u.src[i].i) : u.id + "-" + i; }
 function mins(u, p) { return p.m || u.dm; }
@@ -749,6 +759,7 @@ function renderQuiz() {
         h += '<p class="verdict ' + (good ? "good" : "bad") + '">' + (good ? "○ 正解です" : "× 不正解です。正解は " + ans) + "</p>";
         if (good && unkOn(u)) h += '<button class="btn" data-act="guess">当てずっぽうだった(復習に入れる)</button>';
       }
+      h += '<button class="btn primary nextin" data-act="next">次の問題へ ›</button>';
     }
   } else {
     h += '<div><label class="memo" for="memo">' + (isCode ? "自分の答え(コードを書く。この端末と合言葉に保存)" : "自分の答え・計算メモ(保存されます)") + '</label><textarea id="memo" class="' + (isCode ? "mono" : "") + '" spellcheck="false" placeholder="' + (isCode ? "ここにコードを書いてから、答えを見ましょう" : "ここに仕訳や計算を書いてから、答えを見ましょう") + '">' + esc(store.memo[k] || "") + "</textarea></div>";
@@ -813,14 +824,14 @@ function doMCheck() {
   if (!isMulti(p) || !(view.sel || []).length) return;
   view.elapsed = curElapsed(); view.running = false; view.revealed = true;
   recordResult(rkey(u, idx), multiOk(p, view.sel)); store.time[rkey(u, idx)] = Math.round(view.elapsed / 1000); save();
-  render();
+  render(); showNext();
 }
 function doPick(n) {
   if (view.revealed) return;
   var u = view.unit, idx = view.list[view.pos], p = u.ps[idx];
   view.elapsed = curElapsed(); view.running = false; view.revealed = true; view.picked = n;
   recordResult(rkey(u, idx), n === p.k); store.time[rkey(u, idx)] = Math.round(view.elapsed / 1000); save();
-  render();
+  render(); showNext();
 }
 function doReveal() {
   view.elapsed = curElapsed(); view.running = false; view.revealed = true;
@@ -833,7 +844,7 @@ function doUnknown() {
   if (!unkOn(u) || u.ps[idx].pt) return;
   view.elapsed = curElapsed(); view.running = false; view.revealed = true; view.picked = -1; view.mark = "unk";
   recordResult(rkey(u, idx), false); store.time[rkey(u, idx)] = Math.round(view.elapsed / 1000); save();
-  render(); var a = document.querySelector(".answer"); if (a) a.scrollIntoView({ behavior: "smooth", block: "start" });
+  render(); if (u.ps[idx].c) { showNext(); return; } var a = document.querySelector(".answer"); if (a) a.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function doGuess() {
   if (!view.revealed || view.mark) return;
