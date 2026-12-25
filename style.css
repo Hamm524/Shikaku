@@ -338,3 +338,35 @@ details.step:not(.cur) { background: transparent; }
 .calc.today { border-color: var(--accent); border-width: 2px; }
 .calc.sel { background: var(--accent-tint); border-color: var(--accent); }
 .calsel { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+
+/* ITパス: 分類別・用語の表 */
+.seg4 { grid-template-columns: 1fr 0.8fr 1.3fr 1fr; }
+.seg4 button { padding: var(--s2) 2px; font-size: 12px; white-space: nowrap; }
+.catf { margin: 18px 0 6px; font-size: 15px; }
+.cats { display: grid; gap: 6px; }
+.catb { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.catrow { display: flex; gap: 6px; align-items: stretch; }
+.catgo { flex: 1; display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font: inherit; color: inherit; cursor: pointer; }
+.catgo .cn { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-tint); font-size: 13px; font-weight: 700; }
+.catgo .ct { display: flex; flex-direction: column; }
+.catgo small, .cath small { color: var(--ink-soft); font-size: 12px; font-weight: 400; }
+.btn.catng { flex: none; font-size: 13px; }
+.cath { margin: 20px 0 8px; font-size: 16px; display: flex; flex-direction: column; }
+.gtab { overflow-x: auto; }
+table.terms { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.55; }
+table.terms th, table.terms td { padding: 7px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.terms thead th { border-top: 0; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+table.terms tbody th { white-space: nowrap; }
+table.terms td.mm { font-weight: 700; }
+@media (max-width: 640px) {
+  table.terms thead { display: none; }
+  table.terms tr { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
+  table.terms tbody th, table.terms td { display: block; border: 0; padding: 2px 0; white-space: normal; }
+  table.terms tbody th { font-size: 15px; }
+  table.terms td::before { content: attr(data-l); display: inline-block; min-width: 5.5em; margin-right: 6px; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+}
+@media (min-width: 641px) {
+  table.terms { table-layout: fixed; }
+  table.terms th:nth-child(1) { width: 17%; } table.terms th:nth-child(2) { width: 19%; } table.terms th:nth-child(4) { width: 20%; } table.terms th:nth-child(5) { width: 4.5em; }
+  table.terms tbody th { white-space: normal; }
+}

@@ -5,7 +5,7 @@
 var ONLY = window.ONLY || "";
 var SUBJECTS = [
   { id: "boki", name: "日商簿記2級", short: "簿記", title: "簿記2級ドリル", units: typeof BOKI !== "undefined" ? BOKI : null, def: "2026-12-18", order: typeof BOKI_ORDER !== "undefined" ? BOKI_ORDER : null, unk: true, gloss: typeof BOKI_GLOSS !== "undefined" ? BOKI_GLOSS : null, glossLong: true, kinds: [["net", "ネット試験"], ["paper", "統一試験(紙)"]] },
-  { id: "itpass", name: "ITパスポート", short: "ITパス", title: "ITパスポートドリル", unk: true, units: typeof ITPASS !== "undefined" ? ITPASS : null, note: "問題は順に増やしています。", exam: { mins: 120, pass: { total: 0.6, part: 0.3 }, parts: [{ name: "ストラテジ系", ids: ["ip1"], n: 34 }, { name: "マネジメント系", ids: ["ip2"], n: 20 }, { name: "テクノロジ系", ids: ["ip3", "ip4"], n: 46 }] } },
+  { id: "itpass", name: "ITパスポート", short: "ITパス", title: "ITパスポートドリル", unk: true, units: typeof ITPASS !== "undefined" ? ITPASS : null, gloss: typeof ITPASS_GLOSS !== "undefined" ? ITPASS_GLOSS : null, glossTable: true, cats: typeof ITPASS_CATS !== "undefined" ? ITPASS_CATS : null, note: "問題は順に増やしています。", exam: { mins: 120, pass: { total: 0.6, part: 0.3 }, parts: [{ name: "ストラテジ系", ids: ["ip1"], n: 34 }, { name: "マネジメント系", ids: ["ip2"], n: 20 }, { name: "テクノロジ系", ids: ["ip3", "ip4"], n: 46 }] } },
   { id: "html5", name: "HTML5プロフェッショナル レベル1", short: "HTML5 Lv1", title: "HTML5 レベル1ドリル", unk: true, goal: 70, gloss: typeof GLOSS_L1 !== "undefined" ? GLOSS_L1 : null, mocks: typeof HTML5_L1_MOCKS !== "undefined" ? HTML5_L1_MOCKS : null, mockInfo: "本番と同じ約60問・試験時間80分", mockDesc: "公式の出題の比率に近づけて、60問ずつ選びました(3回で重なりません)。時間を計って、通しで解いてみましょう。合格の目安は7割です(公式の合格点ではありません)。", units: typeof HTML5_L1 !== "undefined" ? HTML5_L1 : null, note: "公式の出題範囲(Ver2.5)に沿った問題です。記述問題は、書いたあとに模範解答と見比べて採点します。合格の目安は7割です(公式の合格点ではありません)。" },
   { id: "html5lv2", name: "HTML5プロフェッショナル レベル2", short: "HTML5 Lv2", title: "HTML5 レベル2ドリル", unk: true, gloss: typeof GLOSS_L2 !== "undefined" ? GLOSS_L2 : null, mocks: typeof HTML5_L2_MOCKS !== "undefined" ? HTML5_L2_MOCKS : null, mockInfo: "本番と同じ40〜45問・試験時間80分", mockDesc: "公式の出題の比率に近づけて、45問ずつ選びました(「Selectors・History・デバッグ」は問題が少ないため、3回で一部の問題が重なります)。時間を計って、通しで解いてみましょう。", units: typeof HTML5 !== "undefined" ? HTML5 : null, note: "公式の出題範囲(Ver2.5)の順に、問題を増やしています。コードを読む問題の答えは、実際に動かして確かめています。「要素と文書構造」「フォーム・CSS・JavaScript」はサンプルの問題です。記述問題は、書いたあとに模範解答と見比べて採点します。" }
 ].filter(function (s) { return s.units && (!ONLY || s.id === ONLY); });
@@ -181,6 +181,7 @@ function glossHTML(u, p) {
   var S = u && subjById(u.subj), g = S && S.gloss;
   if (!g) return "";
   if (S.glossLong) return glossBox(glossLong(g, [p.q].concat(p.c || [], p.a || []).join(" "), 5));
+  if (S.glossTable) { var gt = glossTerms(g, p); return gt.length ? '<div class="gloss gtab"><b>この問題の用語</b>' + termTable(gt) + "</div>" : ""; }
   var text = [p.t || "", p.q].concat(p.c || [], [p.code || "", p.cq || "", p.hq || ""]).join(" "), plain = text.replace(/HTTPS/g, ""), out = [];
   g.forEach(function (e) {
     if (out.length >= 4) return;
@@ -204,18 +205,100 @@ function glossBox(out) {
   if (!out.length) return "";
   return '<div class="gloss"><b>用語の説明</b>' + out.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>";
 }
+/* GLOSSMATCH */
+/* ITパスの用語表(glossTable: true の科目)。題名・問題文・選択肢にキーワードがある用語を、長いキーワードから当てはめる。
+   英字のキーワードは、前後が英数字でないときだけ当てはめる(「RAM」が「DRAM」に当たらないように)。
+   「=」で始まるキーワードは、題名か選択肢がその言葉と完全に同じときだけ当てはめる(「選択」「結合」など、ふつうの言葉にも出てくるもの) */
+function glossTerms(g, p) {
+  var t0 = String(p.t || "").replace(/\(\d+\)$/, ""), exact = [t0].concat(p.c || []), text = [t0, p.q].concat(p.c || []).join("\n");
+  var ks = [];
+  g.forEach(function (e, i) { e.k.forEach(function (k) { ks.push([k, i]); }); });
+  ks.sort(function (a, b) { return b[0].length - a[0].length; });
+  var hit = {}, main = -1, an = /[A-Za-z0-9]/;
+  ks.forEach(function (x) {
+    var k = x[0];
+    if (k.charAt(0) === "=") { if (exact.indexOf(k.slice(1)) >= 0) { hit[x[1]] = 1; if (k.slice(1) === t0) main = x[1]; } return; }
+    var ascii = an.test(k.charAt(0)) || an.test(k.charAt(k.length - 1)), from = 0, j, found = false, out = "";
+    while ((j = text.indexOf(k, from)) >= 0) {
+      var ok = !ascii || (!an.test(text.charAt(j - 1) || " ") && !an.test(text.charAt(j + k.length) || " "));
+      if (ok) { found = true; out += text.slice(from, j) + "\u0000"; } else out += text.slice(from, j + k.length);
+      from = j + k.length;
+    }
+    if (found) { text = out + text.slice(from); hit[x[1]] = 1; if (main < 0 && t0.indexOf(k) >= 0) main = x[1]; }
+  });
+  var list = g.filter(function (e, i) { return hit[i] && i !== main; });
+  return main >= 0 ? [g[main]].concat(list) : list;
+}
+/* /GLOSSMATCH */
+/* 用語の表(用語・正式名称・意味・キーワード/覚え方)。cnt があれば、間違えた問題の数も出す */
+function termTable(list, cnt) {
+  var h = '<table class="terms"><thead><tr><th>用語</th><th>正式名称</th><th>意味</th><th>キーワード・覚え方</th>' + (cnt ? "<th>×の問題</th>" : "") + "</tr></thead><tbody>";
+  list.forEach(function (e) {
+    h += '<tr><th scope="row" data-l="用語">' + esc(e.t) + '</th><td data-l="正式名称">' + (e.f ? esc(e.f) : '<span class="sub">—</span>') + '</td><td data-l="意味">' + esc(e.d) + '</td><td data-l="覚え方" class="mm">' + esc(e.m) + "</td>" + (cnt ? '<td data-l="×の問題">' + cnt[e.t] + "問</td>" : "") + "</tr>";
+  });
+  return h + "</tbody></table>";
+}
+function catOf(S, n) { return (S.cats || []).filter(function (c) { return c.n === n; })[0]; }
+/* 分類(中分類)ごとの問題 [{u, i}] */
+function catItems(S, n, onlyNg) {
+  var out = [];
+  S.units.forEach(function (u) { if (u.mock) return; u.ps.forEach(function (p, i) { if (p.cat === n && (!onlyNg || store.res[rkey(u, i)] === 0)) out.push({ u: u, i: i }); }); });
+  return out;
+}
+/* 間違えた(いま×の)問題に出てきた用語。items を渡せば、その問題の中の×だけ */
+function wrongTerms(S, items) {
+  var cnt = {}, seen = {}, list = [];
+  if (!items) { items = []; S.units.forEach(function (u) { if (u.mock) return; u.ps.forEach(function (p, i) { items.push({ u: u, i: i }); }); }); }
+  items.forEach(function (x) {
+    if (store.res[rkey(x.u, x.i)] !== 0) return;
+    glossTerms(S.gloss, x.u.ps[x.i]).forEach(function (e) { cnt[e.t] = (cnt[e.t] || 0) + 1; if (!seen[e.t]) { seen[e.t] = 1; list.push(e); } });
+  });
+  list.sort(function (a, b) { return a.c - b.c || S.gloss.indexOf(a) - S.gloss.indexOf(b); });
+  return { list: list, cnt: cnt };
+}
+function catHomeHTML(S) {
+  var wt = wrongTerms(S), h = '<section class="usec"><div class="sechead"><h2>分類別に解く</h2><span class="sub">シラバス Ver.6.5 の23分類</span></div>';
+  h += '<button class="freecta" data-act="wterms"><span><b>間違えた問題の用語の表</b><small>' + (wt.list.length ? "いま×の問題に出てきた用語 " + wt.list.length + "語(用語・正式名称・意味・覚え方)" : "×の問題が出たら、ここに用語の表ができます") + "</small></span><i>›</i></button>";
+  var lastF = "", lastB = 0;
+  S.cats.forEach(function (c) {
+    var its = catItems(S, c.n); if (!its.length) return;
+    if (c.f !== lastF) { if (lastF) h += "</div>"; h += '<h3 class="catf">' + esc(c.f) + '</h3><div class="cats">'; lastF = c.f; lastB = 0; }
+    if (c.b !== lastB) { h += '<div class="catb">大分類' + c.b + " " + esc(c.bn) + "</div>"; lastB = c.b; }
+    var ok = 0, ng = 0; its.forEach(function (x) { var r = store.res[rkey(x.u, x.i)]; if (r === 1) ok++; else if (r === 0) ng++; });
+    h += '<div class="catrow"><button class="catgo" data-act="catgo" data-cat="' + c.n + '"><span class="cn">' + c.n + '</span><span class="ct"><b>' + esc(c.name) + "</b><small>" + its.length + "問" + (ok + ng ? "・○" + ok + " ×" + ng : "・未挑戦") + "</small></span></button>" +
+      (ng ? '<button class="btn catng" data-act="catng" data-cat="' + c.n + '">×だけ ' + ng + "問</button>" : "") + "</div>";
+  });
+  if (lastF) h += "</div>";
+  return h + '<p class="sub">分類の中の問題を、順番をかえて全部出します。答えたあとに、その問題の用語の表が出ます。</p></section>';
+}
+function renderWterms() {
+  var S = subjById(view.subj), wt = wrongTerms(S), f = view.wcat || 0;
+  var h = '<div class="topbar"><button class="link" data-act="home">← ホーム</button></div><div><h1>間違えた問題の用語</h1><p class="sub">いま×になっている問題に出てきた用語です。正解すると、その問題の用語は表から消えます。</p></div>';
+  if (!wt.list.length) { app.innerHTML = h + '<div class="card"><p>いま×の問題はありません。</p><button class="btn primary" data-act="home">ホームへ</button></div>'; bar.hidden = true; return; }
+  var used = []; wt.list.forEach(function (e) { if (used.indexOf(e.c) < 0) used.push(e.c); });
+  h += '<label class="fld"><span>分類で絞り込む</span><select data-wcat="1"><option value="0">すべての分類(' + wt.list.length + "語)</option>";
+  used.forEach(function (n) { var c = catOf(S, n), k = wt.list.filter(function (e) { return e.c === n; }).length; h += '<option value="' + n + '"' + (f === n ? " selected" : "") + ">" + n + ". " + esc(c ? c.name : "") + "(" + k + "語)</option>"; });
+  h += "</select></label>";
+  used.forEach(function (n) {
+    if (f && f !== n) return;
+    var c = catOf(S, n);
+    h += '<h2 class="cath">' + n + ". " + esc(c ? c.name : "") + '<small>' + esc(c ? c.f + "・" + c.bn : "") + "</small></h2>" + termTable(wt.list.filter(function (e) { return e.c === n; }), wt.cnt);
+    if (catItems(S, n, true).length) h += '<button class="btn catng" data-act="catng" data-cat="' + n + '">この分類の×の問題を解き直す</button>';
+  });
+  app.innerHTML = h; bar.hidden = true;
+}
 /* 用語集(用語の一覧。上の入力欄で絞り込める) */
 function renderGlist() {
   var S = subjById(view.subj), g = S.gloss || [];
   var h = '<div class="topbar"><button class="link" data-act="home">← ホーム</button></div><div><h1>用語集</h1><p class="sub">' + g.length + '語あります。問題を解いたあとにも、その問題に出てきた用語の説明が出ます。</p></div>' +
-    '<input id="gq" class="gq" type="search" placeholder="用語を探す(例: 仕掛品、のれん)" aria-label="用語を探す" autocomplete="off">' +
-    '<p class="sub" id="gn"></p><div class="gloss glist">' + g.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>";
+    '<input id="gq" class="gq" type="search" placeholder="用語を探す(例: ' + (S.glossTable ? "SLA、DNS" : "仕掛品、のれん") + ')" aria-label="用語を探す" autocomplete="off">' +
+    '<p class="sub" id="gn"></p>' + (S.glossTable ? '<div class="gloss gtab glist">' + termTable(g) + "</div>" : '<div class="gloss glist">' + g.map(function (e) { return "<dl><dt>" + esc(e.t) + "</dt><dd>" + esc(e.d) + "</dd></dl>"; }).join("") + "</div>");
   app.innerHTML = h; bar.hidden = true;
-  var q = document.getElementById("gq"), gn = document.getElementById("gn"), dls = app.querySelectorAll(".glist dl");
+  var q = document.getElementById("gq"), gn = document.getElementById("gn"), dls = app.querySelectorAll(S.glossTable ? ".glist tbody tr" : ".glist dl");
   q.addEventListener("input", function () {
     var v = q.value.trim().toLowerCase(), n = 0;
     for (var i = 0; i < dls.length; i++) {
-      var e = g[i], ok = !v || (e.t + " " + e.k.join(" ") + " " + e.d).toLowerCase().indexOf(v) >= 0;
+      var e = g[i], ok = !v || (e.t + " " + e.k.join(" ") + " " + e.d + " " + (e.f || "")).toLowerCase().indexOf(v) >= 0;
       dls[i].hidden = !ok; if (ok) n++;
     }
     gn.textContent = v ? (n ? n + "語が見つかりました" : "見つかりませんでした。別の言葉で探してみてください。") : "";
@@ -277,6 +360,7 @@ function render() {
   else if (view.name === "intro") renderIntro();
   else if (view.name === "free") renderFree();
   else if (view.name === "glist") renderGlist();
+  else if (view.name === "wterms") renderWterms();
   else if (view.name === "exam" && view.ex) renderExam();
   else if (view.name === "examres" && view.ex) renderExamRes();
   else renderDone();
@@ -429,6 +513,7 @@ function planRow(u, date, m) {
 function onChange(e) {
   var t = e.target, utid = t.getAttribute && t.getAttribute("data-ut");
   if (utid) { var v = Math.max(1, Math.min(300, Math.round(+t.value || 0))); if (v) store.ut[utid] = v; save(); render(); return; }
+  if (t.getAttribute && t.getAttribute("data-wcat")) { view.wcat = +t.value; render(); return; }
   var fp = t.getAttribute && t.getAttribute("data-fp");
   if (fp) {
     var F = view.free;
@@ -548,12 +633,15 @@ function renderHome() {
   });
   // 練習 / 模擬試験 の切り替え
   var mocks = S.units.filter(function (u) { return u.mock; }).concat(S.mockUnits || []), hasMock = mocks.length > 0 || !!S.exam;
-  var mm = lget("shk_mode"), mode = mm === "mock" && hasMock ? "mock" : mm === "free" ? "free" : "units";
-  h += '<div class="seg' + (hasMock ? " seg3" : " seg2") + '" role="tablist" aria-label="練習のしかた">' +
+  var mm = lget("shk_mode"), hasCat = !!S.cats, mode = mm === "mock" && hasMock ? "mock" : mm === "free" ? "free" : mm === "cat" && hasCat ? "cat" : "units";
+  h += '<div class="seg' + (hasMock && hasCat ? " seg4" : hasMock || hasCat ? " seg3" : " seg2") + '" role="tablist" aria-label="練習のしかた">' +
     '<button role="tab" aria-selected="' + (mode === "units") + '" class="' + (mode === "units" ? "on" : "") + '" data-act="mode" data-v="units">単元から学ぶ</button>' +
+    (hasCat ? '<button role="tab" aria-selected="' + (mode === "cat") + '" class="' + (mode === "cat" ? "on" : "") + '" data-act="mode" data-v="cat">分類別</button>' : "") +
     '<button role="tab" aria-selected="' + (mode === "free") + '" class="' + (mode === "free" ? "on" : "") + '" data-act="mode" data-v="free">自分で選んで解く</button>' +
     (hasMock ? '<button role="tab" aria-selected="' + (mode === "mock") + '" class="' + (mode === "mock" ? "on" : "") + '" data-act="mode" data-v="mock">模擬試験</button>' : "") + "</div>";
-  if (mode === "mock" && S.exam) {
+  if (mode === "cat") {
+    h += catHomeHTML(S);
+  } else if (mode === "mock" && S.exam) {
     h += examHomeHTML(S);
   } else if (mode === "mock") {
     h += '<section class="msec"><div class="sechead"><h2>模擬試験</h2><span class="sub">' + (S.mockUnits ? S.mockInfo : "90分の目安・5大問・100点(70点で合格)") + '</span></div><p class="sub">' + (S.mockUnits ? S.mockDesc : "仕上げの時期に使います。通しで解いて、点が低かった大問を見直してください。") + '</p><div class="mgrid">';
@@ -597,7 +685,7 @@ function renderHome() {
     h += "</section>";
   }
   // 下の小さなリンク
-  h += '<footer class="hfoot">' + (S.gloss && S.glossLong ? '<button class="link" data-act="glist">用語集(' + S.gloss.length + '語)</button>' : "") + '<button class="link" data-act="data">データの保存・合言葉・設定</button>';
+  h += '<footer class="hfoot">' + (S.gloss && (S.glossLong || S.glossTable) ? '<button class="link" data-act="glist">用語集(' + S.gloss.length + '語)</button>' : "") + '<button class="link" data-act="data">データの保存・合言葉・設定</button>';
   h += "</footer>";
   app.innerHTML = h; bar.hidden = true;
 }
@@ -808,6 +896,11 @@ function renderDone() {
   h += '<div class="card result"><span class="tag">' + esc(u.name) + '</span><div class="big">' + ok + " / " + view.list.length + '問 できた</div>' + tt +
     '<p class="sub">' + (ng ? "× の問題が" + ng + "問あります。解説を読んでから、もう一度解いてみましょう。" : "すべて○です。次の単元に進みましょう。") + "</p>" +
     '<div class="row">' + (ng ? '<button class="btn primary" data-act="retry">× だけ解き直す</button>' : "") + '<button class="btn" data-act="restart">最初から解く</button><button class="btn" data-act="home">一覧へ</button></div></div>';
+  var DS = subjById(u.subj);
+  if (ng && DS.glossTable && DS.gloss) {
+    var wt = wrongTerms(DS, view.list.map(function (j) { return u.src ? u.src[j] : { u: u, i: j }; }));
+    if (wt.list.length) h += '<section class="gloss gtab"><b>今回 × だった問題の用語(' + wt.list.length + '語)</b>' + termTable(wt.list, wt.cnt) + '<button class="link" data-act="wterms">これまでの×の問題の用語をすべて見る</button></section>';
+  }
   app.innerHTML = h; bar.hidden = true;
 }
 function isMulti(p) { return !!(p && p.ks && p.ks.length); }
@@ -1065,6 +1158,11 @@ function handle(e) {
   else if (act === "gist") go("intro", {});
   else if (act === "free") go("free", {});
   else if (act === "glist") go("glist", {});
+  else if (act === "wterms") { view.wcat = 0; go("wterms", {}); }
+  else if (act === "catgo" || act === "catng") {
+    var CS = subjById(view.subj), cn = +t.getAttribute("data-cat"), cc = catOf(CS, cn), its = catItems(CS, cn, act === "catng");
+    if (its.length) startMix(shuffled(its), "分類" + cn + " " + (cc ? cc.name : "") + (act === "catng" ? "(×だけ)" : ""), false, CS.id);
+  }
   else if (act === "due-all") {
     var di = []; dueSummary(view.subj).list.forEach(function (x) { dueIndices(x.u).forEach(function (i) { di.push({ u: x.u, i: i }); }); });
     if (di.length) startMix(di, "今日の復習", true, view.subj);
